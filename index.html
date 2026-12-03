@@ -1,0 +1,1761 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AFTERBURN · 暮色飞行</title>
+<style>
+:root { color-scheme:dark; --ink:#161d22; --paper:#f0ecdc; --muted:#a5adb1; --accent:#ff9a50; font-family:"Barlow",Arial,"Microsoft YaHei",sans-serif}
+* { box-sizing:border-box}
+body { margin:0; background:var(--ink); color:var(--paper); height:100vh; height:100dvh; display:flex; flex-direction:column; overflow:hidden}
+header,footer { flex:none; display:flex; align-items:center; justify-content:space-between; padding:0 clamp(14px,3vw,52px); background:#171e23}
+header { height:62px; border-bottom:2px solid #31383b}
+.brand,.right,.controls,.group,.tele,.missionTop,.stat,.radTitle { display:flex; align-items:center}
+.brand { gap:13px}
+.brand strong { font-size:clamp(18px,2vw,27px); font-style:italic; font-weight:950; letter-spacing:-1px}
+.brand strong:after { content:""; display:inline-block; width:5px; height:5px; background:var(--accent); margin-left:4px}
+.brand span { font-size:12px; letter-spacing:3px; color:#b7bdba; border-left:1px solid #4b5050; padding-left:15px}
+.right { gap:8px}
+button { font:inherit; color:inherit; cursor:pointer}
+.tool { border:1px solid #414b50; background:#232b30; min-height:34px; padding:0 12px; display:inline-flex; gap:8px; align-items:center; font-size:12px; border-radius:3px}
+.tool:hover,.tool:focus-visible { border-color:var(--accent); color:var(--accent)}
+.mini { font:10px Consolas,monospace; color:var(--muted)}
+main { flex:1; min-height:0; position:relative; overflow:hidden; isolation:isolate; background:#91949d}
+#view { cursor:crosshair; width:100%; height:100%; display:block; image-rendering:auto}
+#logo { width:35px; height:28px; image-rendering:pixelated}
+.hud { pointer-events:none; position:absolute; inset:0}
+.mission { position:absolute; left:3%; top:4.5%; color:#283436}
+.missionTop,.tag { font: bold 10px/1.2 Consolas,monospace; letter-spacing:2px}
+.missionTop { gap:9px}
+.missionTop:before { content:""; width:19px; height:4px; background:#ad592f}
+.mission h1 { font-size:clamp(24px,3vw,43px); font-weight:850; letter-spacing:3px; margin:7px 0 0; line-height:1.2}
+.objective { position:absolute; right:3%; top:4.5%; display:flex; align-items:center; gap:12px; background:#1e292bdc; border-left:3px solid var(--accent); padding:9px 13px; font-size:12px; letter-spacing:1px}
+.objective b { font: bold 18px Consolas,monospace; color:#ffb674}
+.objective small { color:#c2c6be; font-size:12px}
+.tele { position:absolute; bottom:4.5%; left:3%; align-items:flex-end; gap:24px; padding:10px 15px; background:#1a292be6; border-top:2px solid #dbab78}
+.tele label,.radTitle { font:bold 10px Consolas,monospace; letter-spacing:1.6px; color:#d1d7c9}
+.tele strong { font: bold clamp(21px,2.4vw,32px)/1.05 Consolas,monospace}
+.stat { gap:6px; margin-top:4px}
+.stat small { font:9px Consolas,monospace; color:#b3c0b8}
+.radar { position:absolute; right:3%; bottom:4.5%; width:92px; color:#e4e9d2}
+.scope { width:70px; height:70px; margin:0 auto 5px; border:1px solid #cad9bd; border-radius:50%; position:relative; overflow:hidden; background:linear-gradient(90deg,transparent 49%,#a1b59e66 50%,transparent 51%),linear-gradient(0deg,transparent 49%,#a1b59e66 50%,transparent 51%),repeating-radial-gradient(circle,transparent 0 15px,#a1b59e80 16px,transparent 17px),#1b302fcf}
+.scope:after { content:""; position:absolute; top:49%; left:50%; width:33px; height:1px; background:#a9c2a4; transform-origin:left; animation:sweep 5s linear infinite}
+.paused .scope:after { animation-play-state:paused}
+@keyframes sweep { to { transform:rotate(360deg)}
+}
+#pip { position:absolute; background:#ffad68; width:5px; height:5px}
+.scope i { position:absolute; top:44%; left:46%; font:10px monospace}
+.radTitle { justify-content:center; font-size:9px; color:#fbf1d9; text-shadow:1px 1px #182627}
+.notice { position:absolute; left:50%; top:21%; transform:translateX(-50%); padding:6px 12px; background:#273332d9; color:#ffe3ad; font:bold 13px Consolas,"Microsoft YaHei",monospace; white-space:nowrap}
+.notice:empty { display:none}
+footer { min-height:56px; gap:12px; border-top:2px solid #42463e}
+.controls { gap:clamp(12px,2.6vw,46px); flex-wrap:wrap}
+.group { gap:7px; font-size:12px; color:#cbcfc9; white-space:nowrap}
+kbd { font:bold 11px Consolas,monospace; color:#edeade; border:1px solid #586062; border-bottom:2px solid #606866; border-radius:3px; background:#2a3135; padding:3px 5px; line-height:1}
+.status { font:bold 10px Consolas,monospace; letter-spacing:1.6px; color:#c4cbbe; white-space:nowrap}
+.status:before { content:""; display:inline-block; width:6px; height:6px; background:#a5c985; margin-right:8px}
+.modal { position:absolute; inset:0; display:grid; place-items:center; background:#111b2080; backdrop-filter:blur(3px)}
+[hidden] { display:none!important}
+.card { padding:30px 38px; background:#1b2429; border-top:3px solid var(--accent); text-align:center; box-shadow:0 12px 40px #1115}
+.card h2 { margin:8px 0 18px; letter-spacing:3px}
+.card button { border:0; border-radius:2px; background:var(--accent); color:#1b2527; padding:10px 20px; font-weight:bold}
+.card .tag { color:#c9d0bf}
+.card p { font-size:13px; color:#cbd0c7}
+button:focus-visible { outline:2px solid #ffcf94; outline-offset:2px}
+
+@media(max-width:800px) { header { height:48px}
+footer { padding:8px 14px; min-height:45px}
+.controls { gap:7px 14px}
+.status,.mini,.brand span { display:none}
+.radar { width:64px}
+.scope { width:51px; height:51px}
+.tele { gap:12px}
+.mission h1 { font-size:26px}
+.tool { padding:0 8px}
+}
+@media(max-width:520px) { .objective { font-size:10px; gap:6px; padding:5px}
+header {padding:0 8px}
+.brand strong {font-size:16px}
+.brand #logo {width:24px}
+.tool {font-size:11px;padding:0 6px}
+.brand { gap:5px}
+.right { gap:4px}
+.missionTop { font-size:8px}
+.mission h1 { font-size:22px}
+.group { font-size:10px}
+.mission { top:3%}
+.objective { top:3%}
+}
+.in-cockpit .tele,.in-cockpit .radar{display:none}
+.tele{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px}
+.engineRow{grid-column:1/-1;display:flex;gap:7px;align-items:center;border-top:1px solid #80918966;padding-top:6px}
+.engineRow span,.engineRow b{font:600 10px Consolas,monospace;letter-spacing:.4px;color:#c9d9cb}
+.engineRow b{margin-left:auto;color:#ffcb93}
+.engineMeter{width:49px;height:5px;background:#50605e;display:block}
+.engineMeter i{height:100%;width:62%;display:block;background:repeating-linear-gradient(90deg,#c2d5b5 0 4px,#35443f 4px 5px)}
+@media(max-width:520px){.tele{column-gap:10px}.engineRow{gap:5px}.engineMeter{width:36px}}
+.controls{column-gap:clamp(8px,1.6vw,28px)}
+.launch{position:absolute;inset:0;z-index:2;display:flex;align-items:center;padding:clamp(20px,7vw,112px);background:linear-gradient(90deg,#111b24ed 0%,#13202baf 29%,#13202b18 67%,transparent)}
+.brief{width:min(390px,90%);text-shadow:0 1px 2px #19242c}
+.brief h1{margin:0 0 14px;font-size:clamp(40px,6vw,88px);line-height:1;letter-spacing:.04em}
+.brief p{max-width:28em;line-height:1.65;color:#f1e8d5;font-size:14px;margin:0 0 24px}
+.launchActions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.launchButton{border:0;border-radius:3px;background:#ffad64;color:#17242a;font-weight:800;padding:13px 20px;letter-spacing:.04em}
+.launchButton:hover{background:#ffbf83}.launchButton:disabled{opacity:.75}
+#launchNote{font-size:12px;margin:13px 0 0}
+.ready .hud,.ready header .right{visibility:hidden}
+@media(max-width:620px){.launch{align-items:flex-start;padding-top:min(12vh,70px);background:linear-gradient(156deg,#101d27d9,transparent 82%)}}
+</style></head><body class="ready">
+<header>
+<div class="brand"><canvas id="logo" width="35" height="28" aria-hidden="true"></canvas><strong>AFTERBURN</strong><span>暮色飞行</span></div>
+<div class="right">
+<button class="tool" id="sound" type="button" title="静音 (M)" aria-pressed="true">声音 开</button>
+<button class="tool" id="camera" title="切换视角 (V)">◩ <span id="camName">追尾视角</span><span class="mini">V</span></button>
+<button class="tool" id="pause" title="暂停或继续 (P)">Ⅱ 暂停</button></div></header>
+<main><canvas id="view" aria-label="暮色飞行，移动鼠标或使用 WASD 操纵喷气机"></canvas>
+<div class="hud">
+<section class="mission">
+<div class="missionTop">SORTIE / 01</div><h1>霜湾巡航</h1></section>
+<div class="objective"><span>击落训练靶机</span>
+<div><b id="hits">00</b><small> / 05</small></div></div>
+<div class="notice" id="notice" role="status"></div>
+<div class="tele">
+<div><label>SPD · 空速</label>
+<div class="stat"><strong id="spd">680</strong><small>KM/H</small></div></div>
+<div><label>ALT · 高度</label>
+<div class="stat"><strong id="alt">680</strong><small>M</small></div></div>
+<div class="engineRow"><span>推力</span><span class="engineMeter"><i id="throttleBar"></i></span><span id="throttlePct">62%</span><b id="verticalRate">0 M/S</b></div></div>
+<div class="radar">
+<div class="scope"><b id="pip"></b><i>▲</i></div>
+<div class="radTitle">航迹雷达</div></div></div>
+<section id="launch" class="launch" aria-labelledby="launchTitle"><div class="brief">
+<h1 id="launchTitle">霜湾巡航</h1><p>沿暮色中的湖岸飞行，击落五架训练靶机。</p>
+<div class="launchActions"><button class="launchButton" id="takeoff" type="button">全屏起飞 ▸</button><button class="tool" id="windowStart" type="button" hidden>窗口起飞</button></div>
+<p id="launchNote" role="status"></p></div></section>
+<div id="overlay" class="modal" hidden>
+<div class="card">
+<div class="tag" id="modalTag"></div><h2 id="modalTitle"></h2><p id="modalDesc"></p>
+<button id="resume"></button></div></div></main>
+<footer>
+<div class="controls"><span class="group"><kbd>鼠标</kbd> 指向飞行 · 边缘急转</span><span class="group"><kbd>W A S D</kbd> 飞行</span><span class="group"><kbd>Q / E</kbd> 翻滚</span><span class="group"><kbd>SHIFT</kbd> 加力</span><span class="group"><kbd>左键 / 空格</kbd> 导弹</span><span class="group"><kbd>V</kbd> 视角</span></div>
+<div class="status" id="status">待起飞</div></footer>
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id),
+  view = $('view'),
+  ctx = view.getContext('2d', {
+    alpha: false
+  });
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
+  mix = (a, b, t) => a + (b - a) * t,
+  tau = Math.PI * 2;
+const makeCanvas = () => document.createElement('canvas'),
+  background = makeCanvas();
+const scene = ctx,
+  sky = background.getContext('2d');
+const keys = new Set();
+const pointer = {
+  active: false,
+  x: 0,
+  y: 0,
+  firing: false,
+  bearing: 0,
+  elevation: 0
+};
+const signedAngle = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
+const wrapDegrees = r => (Math.round(r * 180 / Math.PI) % 360 + 360) % 360;
+const headingText = r => String(wrapDegrees(r)).padStart(3, '0') + '°';
+function neutralMouse() {
+  pointer.active = false;
+  pointer.firing = false;
+  pointer.x = pointer.y = 0;
+}
+// 输入以瞄准中心为原点。小死区防止漂移，中距离快速响应，外圈给出持续转向。
+function steeringAxis(v) {
+  const a = clamp((Math.abs(v) - .038) / .78, 0, 1);
+  return Math.sign(v) * a * (1.55 - .55 * a);
+}
+function readPointer(e) {
+  if (mode !== 'flight' || performance.now()<inputOpensAt || e.pointerType === 'touch') return;
+  if (!pointer.active && e.type === 'pointermove' && e.movementX === 0 && e.movementY === 0) return;
+  const r = view.getBoundingClientRect();
+  pointer.x = clamp((e.clientX - r.left - r.width * .5) / (r.width * .5), -1, 1);
+  pointer.y = clamp((r.height * .508 - (e.clientY - r.top)) / (r.height * .5), -1, 1);
+  // 将当前屏幕上的指向换算成世界方位。指针停住后，机头收敛到该方位。
+  const bank = cockpit ? rollAngle() : p.bank * .105,
+    c = Math.cos(bank),
+    s = Math.sin(bank);
+  const sx = pointer.x * frameW * .5,
+    sy = frameH * (.008 - pointer.y * .5);
+  const lateral = c * sx - s * sy,
+    vertical = s * sx + c * sy;
+  pointer.bearing = p.heading + Math.atan2(lateral, F);
+  pointer.elevation = clamp(Math.atan2(frameH * .02 + F * Math.tan(cameraPitch()) - vertical, Math.hypot(F, lateral)), -.57, .57);
+  if(Math.abs(pointer.y)<.035)pointer.elevation=0;
+  if (Math.hypot(pointer.x, pointer.y) < .045) {
+    pointer.bearing = p.heading;
+    pointer.elevation = 0;
+  }
+  pointer.active = true;
+}
+view.onpointermove = readPointer;
+view.onpointerleave = neutralMouse;
+view.onpointercancel = neutralMouse;
+view.onpointerdown = e => {
+  if (mode === 'flight' && performance.now()>=inputOpensAt && e.button === 0 && e.pointerType !== 'touch') {
+    readPointer(e);
+    pointer.firing = true;
+    fire();
+  }
+};
+addEventListener('pointerup', () => {
+  pointer.firing = false;
+});
+let frameW,
+  frameH,
+  sceneW,
+  sceneH,
+  landW,
+  landH,
+  landScale,
+  W,
+  H,
+  F,
+  horizon,
+  groundPixels,
+  groundWords,
+  mode = 'ready',
+  cockpit = false;
+const cruiseSpeed = 680, boostSpeed = 1320;
+const fresh = () => ({
+  x: 39,
+  y: 48,
+  z: 0,
+  vx: 0,
+  vy: 0,
+  speed: cruiseSpeed,
+  bank: 0,
+  heading: 0,
+  sinH: 0,
+  cosH: 1,
+  yawRate: 0,
+  pitch: 0,
+  distance: 0,
+  eyeY: 48,
+  thrust: 0,
+  roll: 0,
+  rollDir: 1,
+  t: 0,
+  hits: 0,
+  cool: 0,
+  spawn: 0,
+  boost: false,
+  note: 0,
+  trailTime: 0,
+  shots: 0
+});
+let p = fresh(),
+  drone = null,
+  rocket = [],
+  sparks = [],
+  traces = [],
+  targetId = 0;
+function rect(g, x, y, w, h, c) {
+  g.fillStyle = c;
+  g.fillRect(Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h));
+}
+function poly(g, pts, c) {
+  g.fillStyle = c;
+  g.beginPath();
+  pts.forEach(([x, y], i) => i ? g.lineTo(Math.round(x), Math.round(y)) : g.moveTo(Math.round(x), Math.round(y)));
+  g.closePath();
+  g.fill();
+}
+function line(g, x, y, X, Y, c, width = 1) {
+  const n = Math.max(1, Math.abs(X - x), Math.abs(Y - y));
+  g.fillStyle = c;
+  for (let i = 0; i <= n; i++) g.fillRect(Math.round(x + (X - x) * i / n), Math.round(y + (Y - y) * i / n), width, width);
+}
+function hash(x, z) {
+  let h = Math.imul(x ^ 0x91e1, 374761393) + Math.imul(z, 668265263) | 0;
+  h = Math.imul(h ^ h >>> 13, 1274126177);
+  return ((h ^ h >>> 16) >>> 0) / 4294967296;
+}
+function noise(x, z) {
+  const i = Math.floor(x),
+    j = Math.floor(z);
+  let a = x - i,
+    b = z - j;
+  a = a * a * (3 - 2 * a);
+  b = b * b * (3 - 2 * b);
+  return mix(mix(hash(i, j), hash(i + 1, j), a), mix(hash(i, j + 1), hash(i + 1, j + 1), a), b);
+}
+const mark = $('logo').getContext('2d');
+poly(mark, [[0, 19], [13, 6], [22, 6], [13, 15], [19, 15], [29, 5], [35, 5], [18, 23], [2, 23], [6, 19]], '#ff9850');
+// 周期高度图提供连续海湾、沙岸和山坡；预存坡面颜色与海拔，飞行时仅做采样。
+// 每半个世界单位一个采样点。地图和材质均为周期函数，任意航向都可以连续飞行。
+const N=1024, mask=N-1, ht=new Float32Array(N*N), map=new Uint32Array(N*N);
+const shoreDistance=new Float32Array(N*N);
+const mapIndex=(x,z)=>((Math.floor(z*2)&mask)<<10)+((Math.floor(x*2)+512)&mask);
+const rgb=(r,g,b)=>(255<<24)|(clamp(b|0,0,255)<<16)|(clamp(g|0,0,255)<<8)|clamp(r|0,0,255);
+function field(x,z,count){
+  const u=(x+256)*count/512,v=z*count/512;
+  const ix=Math.floor(u),iz=Math.floor(v),fade=t=>t*t*(3-2*t);
+  const a=fade(u-ix),b=fade(v-iz),k=count-1;
+  return mix(mix(hash(ix&k,iz&k),hash((ix+1)&k,iz&k),a),
+             mix(hash(ix&k,(iz+1)&k),hash((ix+1)&k,(iz+1)&k),a),b);
+}
+const reefs=[
+  [-19,135,18,30,11],[5,151,7,10,5.8],[-45,266,27,17,17],[11,294,13,20,8],
+  [53,347,10,26,10],[-71,459,17,12,6],[107,78,25,18,14]
+];
+for(let iz=0;iz<N;iz++){
+  const z=iz*.5,phase=z*tau/512;
+  const axis=36*Math.sin(phase)+14*Math.sin(2*phase);
+  const halfWidth=65+22*Math.sin(phase+.6)+12*Math.cos(phase*4)+3*Math.sin(phase*15);
+  for(let ix=0;ix<N;ix++){
+    const x=ix*.5-256,i=iz*N+ix,delta=x-axis;
+    const coarse=field(x,z,8),ridge=field(x,z,16),detail=field(x,z,64);
+    const jitter=(ridge-.5)*13+(detail-.5)*2.4;
+    const bank=Math.abs(delta-512*Math.round(delta/512))-halfWidth+jitter;
+    const lakeX=x-153-512*Math.round((x-153)/512), lakeZ=z-224-512*Math.round((z-224)/512);
+    let coast=Math.min(bank,Math.hypot(lakeX/1.15,lakeZ*.9)-36+jitter);
+    const inland=clamp(coast/30,0,1);
+    const fold=1-Math.abs(2*coarse-1);
+    const ledge=clamp((coast-3)/7,0,1)*clamp((ridge-.4)*4,0,1)*11;
+    let height=Math.max(0,coast)*(.15+.18*coarse)+inland*(33*ridge*fold+5*detail)+ledge*.72;
+    for(const [cx,cz,rx,rz,rise] of reefs){
+      if(Math.abs(z-cz)>rz+4||Math.abs(x-cx)>rx+4)continue;
+      const radius=Math.hypot((x-cx)/rx,(z-cz)/rz);
+      const rim=(1-radius)*Math.min(rx,rz)+(detail-.5)*2.6;
+      coast=Math.max(coast,rim);
+      if(rim>0)height=Math.max(height,Math.pow(clamp(rim/Math.min(rx,rz),0,1),.67)*rise*(.75+.35*detail));
+    }
+    ht[i]=coast<=0?0:Math.max(.12,height);
+    shoreDistance[i]=coast;
+  }
+}
+// 用相邻高度求表面法线，并沿落日方向检查遮挡。日照、岩层和草坡纹理只在加载时计算。
+for(let iz=0;iz<N;iz++)for(let ix=0;ix<N;ix++){
+  const i=(iz<<10)+ix,h=ht[i];
+  if(!h)continue;
+  const x=ix*.5-256,z=iz*.5;
+  const dx=ht[(iz<<10)+((ix+1)&mask)]-ht[(iz<<10)+((ix-1)&mask)];
+  const dz=ht[(((iz+1)&mask)<<10)+ix]-ht[(((iz-1)&mask)<<10)+ix];
+  const slope=Math.hypot(dx,dz),normalY=1/Math.hypot(1,slope);
+  const diffuse=clamp((.52-.68*dx-.50*dz)*normalY,0,1);
+  let occlusion=0;
+  for(const distance of [3,8,18,36]){
+    const above=ht[mapIndex(x+.8*distance,z+.6*distance)]-h-distance*.51;
+    occlusion=Math.max(occlusion,clamp(above/(distance*.3+2),0,1));
+  }
+  const sun=diffuse*(1-.76*occlusion);
+  const gravel=field(x,z,128),grasses=field(x,z,32),wide=field(x,z,8);
+  const grain=(hash(ix,iz)-.5)*5;
+  const bedding=Math.sin(h*1.18+x*.22-z*.15+grasses*2.1);
+  const stone=clamp((slope-.67)*1.06+(h-46)*.017+(grasses-.53)*.85,0,1);
+  const heather=clamp((wide-.23)*1.8,0,1);
+  let r=mix(83+49*heather,124,stone),g=mix(98+15*heather,117,stone),b=mix(72+8*heather,124,stone);
+  const beach=clamp(1-shoreDistance[i]/3.4,0,1);
+  r=mix(r,192,beach);g=mix(g,163,beach);b=mix(b,123,beach);
+  const detail=(gravel-.5)*11+(grasses-.5)*13+grain+stone*(bedding>.68?11:bedding<-.76?-13:0);
+  map[i]=rgb(r*(.65+.70*sun)+detail+19*sun,g*(.68+.60*sun)+detail+10*sun,b*(.83+.38*sun)+detail+8*occlusion);
+}
+
+// 绘制多层像素山脊。雪线随坡面、岩脊和噪声变化，背景按窗口尺寸缓存。
+function paintSky() {
+  const G = sky,
+    hh = Math.round(frameH * .56);
+  background.width = Math.max(W + 120, Math.ceil(frameH * 3.8));
+  background.height = H;
+  const marginY = (H - frameH) / 2;
+  G.setTransform(1, 0, 0, 1, 0, 0);
+  G.fillStyle = '#738b9d';
+  G.fillRect(0, 0, background.width, H);
+  let grad = G.createLinearGradient(0, marginY, 0, marginY + hh * 1.16);
+  [[0, '#9292a9'], [.29, '#bca3b4'], [.57, '#deafac'], [.81, '#f4c49f'], [1, '#f8d6b1']].forEach(([v, c]) => grad.addColorStop(v, c));
+  G.fillStyle = grad;
+  G.fillRect(0, 0, background.width, H);
+  const bw = background.width,
+    sx = bw * .5 + frameW * .185,
+    sy = marginY + hh * .56,
+    r = frameH * .072;
+  for (let j = -r | 0; j <= r; j++) {
+    if (j > r * .25 && (j | 0) % 6 === 0) continue;
+    let dx = Math.sqrt(Math.max(0, r * r - j * j));
+    rect(G, sx - dx, sy + j, dx * 2, 1, '#ffe7ab');
+  }
+  for (let k = 0; k < 31; k++) {
+    const x = hash(k, 9) * bw,
+      y = marginY + hash(k, 3) * hh * .89,
+      len = 8 + hash(k, 4) * 56;
+    for (let a = 0; a < 6; a++) {
+      let l = len * (.25 + hash(k, a) * .75);
+      rect(G, x - l * .5 + (a - 2) * 3, y + a, l, 1, a < 2 ? '#ebc3ac' : a < 4 ? '#d7b4aa' : '#c1a4a1');
+    }
+  }
+  // 每个山体像素只在缓存中写一次，窗口变化时统一上传。
+  const mountainTop = Math.floor(marginY);
+  const mountainHeight = Math.min(H - mountainTop, Math.ceil(hh * 1.2));
+  const pixels = G.getImageData(0, mountainTop, bw, mountainHeight);
+  const words = new Uint32Array(pixels.data.buffer),
+    palette = new Map();
+  function packed(hex) {
+    if (!palette.has(hex)) {
+      const color = parseInt(hex.slice(1), 16);
+      palette.set(hex, rgb(color >> 16, color >> 8 & 255, color & 255));
+    }
+    return palette.get(hex);
+  }
+  const peaks = [[.03,.38,.10],[.15,.48,.14],[.27,.66,.16],[.38,.47,.12],[.49,.65,.10],[.56,.48,.11],[.676,1.17,.135],[.80,.66,.17],[.925,.80,.14]];
+  const snowRamp=['#8c8299','#95899e','#9d91a5','#a99bae','#b3a3b2','#bfaebc','#cbbbc4','#d6c5c9','#e1d0d0','#ebdbd4','#f1e4d8','#faecda'];
+  const rockRamp=['#706d85','#79758a','#807d90','#8b8190','#978b92','#a49698','#b4a39e','#c0afa5'];
+  for (let layer = 0; layer < 3; layer++) {
+    for (let x = 0; x < bw; x++) {
+      let u = x / bw,
+        base = hh * (1.01 + layer * .038),
+        mass = 0,
+        peak = 0, runner = 0, runnerMass = 0, runnerSide = 0,
+        side = 0;
+      peaks.forEach(([at, tall, wide], k) => {
+        let center = at + (layer === 0 ? .067 : layer === 2 ? -.037 : 0),
+          dx = (u - center - Math.round(u - center)) / wide;
+        const shoulder = Math.pow(Math.max(0,1-Math.abs(dx)),1.18);
+        let m = tall * shoulder * (layer === 0 ? .52 : layer === 1 ? .79 : .20);
+        if (m > mass) {
+          runnerMass=mass;runnerSide=side;runner=peak;
+          mass = m;
+          peak = k;
+          side = dx;
+        } else if(m>runnerMass){
+          runnerMass=m;runnerSide=dx;runner=k;
+        }
+      });
+      // 相接的山脊共享鞍部阴影，避免按列挑选最高峰时产生竖直色缝。
+      const overlap=runnerMass>0?.5*Math.pow(Math.max(0,1-(mass-runnerMass)/.12),2):0;
+      const ridgeSide=mix(side,runnerSide,overlap);
+      const ridgeHeight=mix(peaks[peak][1],peaks[runner][1],overlap);
+      const rag = (noise(x / 14, layer * 5) - .5) * .08 + (noise(x / 3.8, layer + 9) - .5) * .025;
+      const top = Math.round(base - hh * (mass + rag + .035));
+      const floor = Math.min(H, Math.ceil(base + 5));
+      for (let y = top; y < floor; y++) {
+        let t = (y - top) / hh,
+          ux = ridgeSide + t * 1.3,
+          grain = noise(x / 7 + y / 18, y / 8) * .09;
+        let c;
+        if (layer === 0) c = ux > 0 ? '#a298a3' : '#ccb1b1';else if (layer === 2) c = ux > .03 ? '#697783' : '#81908e';else {
+          const relief=Math.max(.025,ridgeHeight*.79-(base-y)/hh);
+          const facet=ridgeSide*ridgeHeight/relief;
+          const folds=Math.sin(15*facet+u*13)*.085+Math.cos(29*facet+u*19)*.035;
+          const illumination=clamp(.46+facet*.46+folds+grain-.045,0,.999);
+          const palette=mass-t+grain+folds*.28>.31?snowRamp:rockRamp;
+          c=palette[Math.floor(illumination*palette.length)];
+        }
+        if (y >= 0 && y < mountainHeight) words[y * bw + x] = packed(c);
+      }
+    }
+  }
+  G.putImageData(pixels, 0, mountainTop);
+}
+// 场景、地面采样和显示画布各用独立分辨率。机身和 HUD 直接绘制到高 DPI 画布。
+function skyShift() {
+  return p.heading / tau * background.width;
+}
+function skyOffsetToSun() {
+  const w = background.width,
+    offset = frameW * .185 - skyShift();
+  return offset - Math.round(offset / w) * w;
+}
+function resize() {
+  const b = view.getBoundingClientRect();
+  if (!b.width || !b.height) return;
+  const density = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(6000000 / (b.width * b.height)));
+  const displayW = Math.round(b.width * density),
+    displayH = Math.round(b.height * density);
+  const detail = Math.min(1, 1600 / b.width, 900 / b.height);
+  frameW = Math.max(1, Math.round(b.width * detail));
+  frameH = Math.max(1, Math.round(b.height * detail));
+  // 给倾斜的地平线预留边缘；驾驶舱完成整圈翻滚时视场角保持稳定。
+  const diagonal = Math.ceil(Math.hypot(frameW, frameH));
+  const sw = cockpit ? diagonal : Math.ceil(frameW + frameH * .09);
+  const sh = cockpit ? diagonal : Math.ceil(frameH + frameW * .09);
+  if (view.width === displayW && view.height === displayH && sceneW === sw && sceneH === sh) return;
+  view.width = displayW;
+  view.height = displayH;
+  W = sceneW = sw;
+  H = sceneH = sh;
+  resizeGround();
+  paintSky();
+  draw();
+}
+let groundQuality = 1,
+  budgetFrames = 0,
+  budgetTotal = 0;
+function resizeGround() {
+  landScale = Math.min(1, 1400 / frameW, 800 / frameH) * groundQuality;
+  landW = Math.max(1, Math.round(sceneW * landScale));
+  landH = Math.max(1, Math.round(sceneH * landScale));
+  groundPixels = scene.createImageData(landW, landH);
+  groundWords = new Uint32Array(groundPixels.data.buffer);
+  terrainDepth=new Float32Array(landW*landH);
+}
+
+function cameraY() {
+  return cockpit ? p.y : p.eyeY + 3;
+}
+function cameraPitch() {
+  return cockpit ? p.pitch : p.pitch*.35;
+}
+function horizonY() {
+  return horizon + F * Math.tan(cameraPitch());
+}
+function cameraX() {
+  return p.x - (cockpit ? 0 : p.vx * .075 * p.cosH);
+}
+function cameraZ() {
+  return p.z + (cockpit ? 0 : p.vx * .075 * p.sinH);
+}
+function project(x, y, z) {
+  const dx = x - cameraX(),
+    dz = z - cameraZ();
+  const d = dx * p.sinH + dz * p.cosH;
+  if (d < 3) return null;
+  return {
+    x: W / 2 + (dx * p.cosH - dz * p.sinH) * F / d,
+    y: horizonY() - (y - cameraY()) * F / d,
+    s: F / d,
+    d
+  };
+}
+// 逐层从近向远绘制地形柱，已被山坡遮住的像素不再着色。
+const waterColors = Array.from({
+  length: 48
+}, (_, i) => rgb(76 + i * 2.8, 113 + i * 1.56, 128 + i * .84));
+const waterBands=Array.from({length:9},(_,band)=>waterColors.map((c,i)=>{
+  if(!band)return c;
+  const t=band/10,foam=band===8?39:0;
+  return rgb(mix(c&255,65+i*.8,t)+foam,mix((c>>>8)&255,146+i*.6,t)+foam,
+    mix((c>>>16)&255,148+i*.5,t)+foam);
+}));
+// 按水面交点采样波纹。相邻帧在同一张周期纹理上连续移动，倒影不会按深度条带跳动。
+const ripple = new Uint8Array(256 * 256);
+for (let z = 0; z < 256; z++) for (let x = 0; x < 256; x++) {
+  const u = x * tau / 256,
+    v = z * tau / 256;
+  const a = Math.sin(9 * v + 2 * Math.sin(3 * u + v) + .7 * Math.cos(8 * u - v));
+  const b = Math.sin(15 * v + 2 * u + 1.7 * Math.cos(4 * u + 2 * v));
+  const capillary=Math.cos(31*v+4*u+2.2*Math.sin(7*u-3*v));
+  ripple[z * 256 + x] = clamp(Math.round(127 + 65*a + 36*b + 27*capillary), 0, 255);
+}
+let waterRows = [];
+function prepareWater(cam, hy) {
+  if (waterRows.length !== landH) waterRows = Array.from({
+    length: landH
+  }, () => ({}));
+  for (let y = Math.max(0, Math.floor(hy)); y < landH; y++) {
+    const row = waterRows[y],
+      depth = clamp(cam * F * landScale / Math.max(.15, y + .5 - hy), 4, 700);
+    const pixel = depth / (F * landScale);
+    row.du = pixel * 1.7 * p.cosH;
+    row.dv = -pixel * 3.3 * p.sinH;
+    row.u = (cameraX() + depth * p.sinH + p.t * .26) * 1.7 - landW * .5 * row.du;
+    row.v = (cameraZ() + depth * p.cosH) * 3.3 + p.t * 2.1 - landW * .5 * row.dv;
+    row.shineWidth = 1 / (landW * (.075 + .13 * depth / 690));
+    row.base = 8 + 13 * depth / 690;
+    row.contrast = 1 - clamp((depth - 160) / 600, 0, .84);
+  }
+}
+function waterPixel(row, x, sunX, colors) {
+  const u = row.u + row.du * x,
+    i = Math.floor(u) & 255,
+    j = i + 1 & 255,
+    t = u - Math.floor(u);
+  const v = row.v + row.dv * x,
+    row0 = (Math.floor(v) & 255) << 8,
+    row1 = row0 + 256 & 65535;
+  const wave = mix(mix(ripple[row0 + i], ripple[row0 + j], t), mix(ripple[row1 + i], ripple[row1 + j], t), v - Math.floor(v)) / 255;
+  const glow = Math.max(0, 1 - Math.abs(x - sunX) * row.shineWidth);
+  const crest = Math.max(0, (wave - .56) * 2.3);
+  const glint=Math.max(0,wave-.77)*54*row.contrast;
+  return colors[clamp(row.base + wave * 7 * row.contrast + glint + glow * (7 + 24 * crest) | 0, 0, 47)];
+}
+let terrainDepth;
+function terrain() {
+  let top = draw.columns;
+  if (!top || top.length !== landW) top = draw.columns = new Int16Array(landW);
+  top.fill(landH);
+  groundWords.fill(0);
+  terrainDepth.fill(10000);
+  let z = cameraZ(),
+    cam = cameraY(),
+    hy = horizonY() * landScale,
+    sunX = (W * .5 + skyOffsetToSun()) * landScale;
+  prepareWater(cam, hy);
+  const eyeX = cameraX();
+  for (let near = 8, d = 9; d < 690; near = d, d += .46 + d * .012) {
+    let scale = F * landScale / d,
+      step = 1 / scale,
+      stepX = step * p.cosH,
+      stepZ = -step * p.sinH,
+      startX = cameraX() + p.sinH * d - landW * .5 * stepX,
+      startZ = z + p.cosH * d - landW * .5 * stepZ;
+    for (let x = 0, wx = startX, wz = startZ; x < landW; x++, wx += stepX, wz += stepZ) {
+      const i = mapIndex(wx,wz),
+        h = ht[i];
+      let y = Math.max(0, Math.floor(hy + (cam - h) * scale));
+      if (y >= top[x]) continue;
+      const color = map[i];
+      const colors=h?null:waterBands[clamp(8+Math.floor(shoreDistance[i]*.85+.65),0,8)];
+      // 陡坡在一个深度步内可能跨越很多屏幕像素，沿斜面补采样，保留岩层细节。
+      if (h && top[x] - y > 5) {
+        const rayX=(wx-eyeX)/d, rayZ=(wz-z)/d, span=d-near;
+        const previousHeight=ht[mapIndex(wx-rayX*span,wz-rayZ*span)];
+        const previousY=hy+(cam-previousHeight)*F*landScale/near;
+        const farY=hy+(cam-h)*scale;
+        const depthPerPixel=span/Math.max(1,previousY-farY);
+        for(let yy=y;yy<top[x];yy+=2){
+          const back=clamp((yy+.5-farY)*depthPerPixel,0,span);
+          const sample=map[mapIndex(wx-rayX*back,wz-rayZ*back)]||color;
+          const k=yy*landW+x;
+          groundWords[k]=sample;terrainDepth[k]=d-back;
+          if(yy+1<top[x]){groundWords[k+landW]=sample;terrainDepth[k+landW]=d-back}
+        }
+        top[x]=y;
+        continue;
+      }
+      for (let yy=y;yy<top[x];yy++){
+        const k=yy*landW+x;
+        groundWords[k]=h?color:waterPixel(waterRows[yy],x,sunX,colors);
+        terrainDepth[k]=d;
+      }
+      top[x] = y;
+    }
+  }
+  // 透明区保留远山，putImageData 在独立画布上完成，不覆盖天空。
+  if (!draw.land) {
+    draw.land = makeCanvas();
+    draw.lg = draw.land.getContext('2d');
+  }
+  let land = draw.land;
+  if (land.width !== landW || land.height !== landH) {
+    land.width = landW;
+    land.height = landH;
+  }
+  draw.lg.putImageData(groundPixels, 0, 0);
+  scene.drawImage(land, 0, 0, W, H);
+}
+const treesByColor=Array.from({length:16},(_,k)=>{
+  const tree=makeCanvas();tree.width=40;tree.height=60;
+  const g=tree.getContext('2d'), pixels=g.createImageData(40,60), data=new Uint32Array(pixels.data.buffer);
+  const broad=k>=8, palette=broad?[[173,106,56],[192,142,55],[157,85,53],[170,136,76]][k%4]:
+    [[57,91,75],[64,98,83],[74,106,82],[71,93,84]][k%4];
+  const clusters=[[18,12,9,12],[26,21,10,12],[12,24,10,14],[22,33,13,14],
+    [30,31,7,10],[9,35,7,10],[17,41,9,8]];
+  for(let y=0;y<60;y++)for(let x=0;x<40;x++){
+    const n=hash(x>>1,(y>>1)+k*59),jitter=(n-.5)*2;
+    let luminance=-1;
+    if(broad){
+      let front=-Infinity;
+      for(let j=0;j<clusters.length;j++){
+        const [cx,cy,rx,ry]=clusters[j],nx=(x-cx+jitter)/rx,ny=(cy-y+jitter)/ry;
+        const zz=1-nx*nx-ny*ny;if(zz<=0)continue;
+        const nz=Math.sqrt(zz),depth=nz*rx-j*.7;
+        if(depth>front){front=depth;luminance=.58+.56*Math.max(0,.72*nx+.66*ny+.21*nz)+(n-.5)*.12}
+      }
+    }else{
+      for(let tier=0;tier<6;tier++){
+        const down=(y-1-tier*5.8)/(17+tier*.85);
+        if(down<0||down>1)continue;
+        const r=(4+tier*2.55)*down+1,nx=(x-19+jitter)/r;
+        if(Math.abs(nx)>1||down>.87+.12*Math.sin(x*1.4+tier))continue;
+        luminance=.53+.49*(nx+1)*.5+.20*(1-down)+(n-.5)*.14;
+      }
+    }
+    if(luminance>0){const light=Math.round(luminance*13)/13;
+      data[y*40+x]=rgb(palette[0]*light+Math.max(0,light-.79)*42,palette[1]*light,palette[2]*(.16+.86*light));}
+    else if(y>39&&Math.abs(x-(19+(60-y)*.045))<1.8)data[y*40+x]=rgb(92+n*10,71+n*7,58);
+  }
+  g.putImageData(pixels,0,0);return tree;
+});
+// 将树影投向背光侧并贴合地表，飞越时阴影不会随镜头滑动。
+function treeShadow(x,z,height){
+  const length=height*1.32, radius=height*.25;
+  for(let dz=-length;dz<radius;dz+=.5)for(let dx=-length;dx<radius;dx+=.5){
+    const along=-.80*dx-.60*dz,across=.60*dx-.80*dz;
+    const ellipse=((along-length*.43)/(length*.58))**2+(across/radius)**2;
+    if(ellipse>=1)continue;
+    const i=mapIndex(x+dx,z+dz);if(!ht[i])continue;
+    const c=map[i],strength=.29*(1-ellipse*.68);
+    map[i]=rgb((c&255)*(1-strength),((c>>>8)&255)*(1-strength*.91),((c>>>16)&255)*(1-strength*.62));
+  }
+}
+function terrainAtScreen(x,y){
+  const px=clamp(Math.floor(x*landScale),0,landW-1),py=clamp(Math.floor(y*landScale),0,landH-1);
+  return terrainDepth[py*landW+px];
+}
+
+// 按地块缓存树木，旋转视锥后仅处理画面内的地块。
+const forestTiles = Array.from({
+  length: 256
+}, (_, k) => {
+  const bx = k % 16 * 32,
+    bz = (k >> 4) * 32,
+    trees = [];
+  for (let i = 0; i < 16; i++) {
+    const x = i % 4 * 8 + hash(k, i) * 7,
+      z = (i >> 2) * 8 + hash(i, k) * 7;
+    const h = ht[mapIndex(bx + x, bz + z)],
+      seed = hash(k + 14, i + 19);
+    if(h<=3||seed<=.36)continue;
+    treeShadow(bx+x,bz+z,3+seed*5);
+    trees.push({
+      x,
+      z,
+      h,
+      size: 3 + seed * 5,
+      img: treesByColor[(noise((bx+x)/58,(bz+z)/51)+seed*.23>.59?8:0)+i%8]
+    });
+  }
+  return trees;
+});
+function forest() {
+  const eye = cameraX(),
+    z0 = cameraZ(),
+    far = 320,
+    slope = (W / 2 + 10) / F,
+    extent = far * slope;
+  const fx = eye + p.sinH * far,
+    fz = z0 + p.cosH * far,
+    ex = Math.abs(p.cosH * extent),
+    ez = Math.abs(p.sinH * extent);
+  const visible = [];
+  for (let iz = Math.floor(Math.min(z0, fz - ez) / 32); iz <= Math.floor(Math.max(z0, fz + ez) / 32); iz++) for (let ix = Math.floor(Math.min(eye, fx - ex) / 32); ix <= Math.floor(Math.max(eye, fx + ex) / 32); ix++) {
+    const bx = ix * 32,
+      bz = iz * 32,
+      dx = bx + 16 - eye,
+      dz = bz + 16 - z0,
+      d = dx * p.sinH + dz * p.cosH;
+    if (d < -24 || d > far + 24 || Math.abs(dx * p.cosH - dz * p.sinH) > Math.max(0, d) * slope + 24 * (1 + slope)) continue;
+    for (const tree of forestTiles[((iz & 15) << 4) + (ix & 15)]) {
+      const q = project(bx + tree.x, tree.h, bz + tree.z);
+      if (!q || q.d > far || q.y > H + 42 || q.x < -10 || q.x > W + 10) continue;
+      const h = q.s * tree.size;
+      if (h <= 2) continue;
+      const top = q.y - h, depth = q.d - 2 - q.d * .017;
+      if (terrainAtScreen(q.x, top) < depth) continue;
+      // 对跨过山脊的树只绘制露出的树冠。
+      let bottom = q.y;
+      if (terrainAtScreen(q.x, bottom) < depth) {
+        let high = top, low = bottom;
+        while (low - high > 1) {
+          const mid = (high + low) / 2;
+          if (terrainAtScreen(q.x, mid) < depth) low = mid;
+          else high = mid;
+        }
+        bottom = high;
+      }
+      if (bottom > top) visible.push([q.d, tree.img, q.x - h * .31, top, h, bottom - top]);
+    }
+  }
+  visible.sort((a, b) => b[0] - a[0]);
+  for (const [, img, x, y, h, shown] of visible) {
+    scene.drawImage(img, 0, 0, img.width, img.height * shown / h, x, y, Math.max(2, h * .62), shown);
+  }
+}
+// 街机化的鸭式三角翼：顶点坐标依次为翼展方向、高度、机首方向。
+// 机体截面、座舱和喷口在初始化时建模。视角变化时只投影可见的表面。
+const airframe = (() => {
+  const faces = [];
+  function panel(points, color, bias = 0) {
+    faces.push({
+      points,
+      color,
+      bias
+    });
+  }
+  function shell(stations, shades, count = 12) {
+    // 每个截面记录纵向位置、半宽、半高、中心高度。
+    const rings = stations.map(([z, w, h, y]) => Array.from({
+      length: count
+    }, (_, i) => {
+      const a = i * tau / count;
+      return [w * Math.cos(a), y + h * Math.sin(a), z];
+    }));
+    for (let j = 1; j < rings.length; j++) for (let i = 0; i < count; i++) {
+      const next = (i + 1) % count;
+      panel([rings[j - 1][i], rings[j - 1][next], rings[j][next], rings[j][i]], shades[i % shades.length]);
+    }
+  }
+  const skin = ['#8696a8', '#a0b0be', '#bdc9cc', '#d3d7ce', '#bbc5c7', '#95a6b4', '#6e8194', '#5d6e82', '#506073', '#556678', '#61768b', '#71869c'];
+  // 单发机身从尖锥雷达到后部喷管逐段收束。
+  shell([[65, .15, .25, 1], [49, 3.8, 3.9, 1.5]], skin.map((_, i) => i < 6 ? '#8394a4' : '#566779'));
+  shell([[49, 3.8, 3.9, 1.5], [35, 5.8, 5.5, 1.8], [17, 7, 6.6, 2], [0, 8.7, 7, 1], [-15, 8, 6.2, 1], [-32, 6.4, 5.7, 1], [-38, 5.7, 5.1, 1]], skin);
+  for (const s of [-1, 1]) {
+    const mirror = pts => pts.map(([x, y, z]) => [x * s, y, z]);
+    const surf = (pts, color, bias = 0) => panel(mirror(pts), color, bias);
+    // 前置鸭翼和主翼之间留出清晰的负空间。
+    surf([[4, 1, 39], [7, 1.5, 37], [22, 1.2, 19], [21, .8, 16], [5, .8, 23]], s < 0 ? '#c1cbd1' : '#a3b2bf');
+    surf([[5, 1.1, 24], [20, 1.3, 19], [21, 1, 16], [5, 1, 22]], '#6f8294', .3);
+    surf([[6, 1.8, 18], [9, 1, 12], [39, -1, -28], [39, -1, -32], [7, 0, -28]], s < 0 ? '#b9c5ce' : '#9aaebe');
+    surf([[7, 2, 15], [12, 1, 6], [31, -.3, -22], [14, .7, -12]], s < 0 ? '#c9d0d0' : '#aab9c3', 1.8);
+    surf([[8, 1, -21], [36, -.5, -25], [39, -.7, -32], [8, .5, -28]], '#7e90a0', 2);
+    surf([[16, .8, -21.7], [29, -.1, -24], [32, -.2, -29.8], [17, .6, -27.9]], '#aebac2', 2.6);
+    surf([[32, -.1, -19], [34, -.25, -21], [36, -.4, -31], [33, -.3, -30.7]], '#d29160', 3);
+    surf([[38, -.3, -26], [39.2, -.3, -25], [39.2, -.3, -34], [38, -.3, -33]], '#475666', 3);
+    const cx = 21,
+      cz = -13;
+    surf([[cx - 3, 1, cz], [cx, 1, cz + 2], [cx + 3, 1, cz], [cx, 1, cz - 2]], '#606f83', 4);
+    surf([[cx - 1, 1.2, cz], [cx, 1.2, cz + 1], [cx + 1, 1.2, cz], [cx, 1.2, cz - 1]], '#e0aa78', 4.5);
+    surf([[3, -3, 33], [6, -4, 27], [6, -7, 13], [4, -6, 10]], '#536575');
+  }
+  // 低矮的气泡座舱有前风挡、弓形座舱框和深蓝灰色舱盖。
+  shell([[44, .4, .3, 5.2], [38, 3.1, 2.0, 6.2], [32, 4, 3.8, 7], [24, 4.2, 3.2, 7.6], [18, 2.4, 1.6, 8], [15, .5, .2, 8]], ['#344758', '#466273', '#638798', '#a9c3cb', '#7899a6', '#466575', '#2d414f', '#2c3e4c', '#314452', '#334652', '#344958', '#354d5c']);
+  shell([[33, 4.13, 3.9, 7], [32.4, 4.13, 3.92, 7]], Array(12).fill('#707d85'));
+  for (const s of [-1, 1]) {
+    const fin = (pts, color, bias = 0) => panel(pts.map(([x, y, z]) => [s * x, y, z]), color, bias);
+    fin([[1.7, 6, 9], [1.9, 9, 0], [.65, 24, -20], [.65, 24, -27], [1.3, 8, -33], [2, 5, -34]], s < 0 ? '#a3b1bc' : '#788c9f', 2);
+    fin([[.65, 24, -20], [.65, 24, -27], [.8, 21.5, -28], [.8, 21.5, -17.7]], '#d89969', 3);
+    fin([[1, 17.5, -24], [1, 19, -25], [1, 19, -27], [1, 17.5, -26]], '#e0ded0', 3.2);
+  }
+  const metal = ['#566473', '#929c9f', '#bbc0b7', '#828e94', '#a0a7a5', '#737e82', '#455261', '#566271', '#69747d', '#424e5d', '#647180', '#475564'];
+  shell([[-32.5, 6.6, 5.9, 1], [-35, 6.6, 5.8, 1], [-40, 5.6, 5.0, 1]], metal);
+  const disc = (rx, ry, z, col) => panel(Array.from({
+    length: 18
+  }, (_, i) => [rx * Math.cos(i * tau / 18), 1 + ry * Math.sin(i * tau / 18), z]), col, 1);
+  disc(5.5, 4.9, -40.1, '#38414a');
+  disc(4.6, 4.0, -40.5, '#ba7953');
+  disc(3.25, 2.9, -40.8, '#e9a16b');
+  return faces;
+})();
+function rollAngle() {
+  const u = 1 - p.roll;
+  return p.bank + (p.roll > 0 ? p.rollDir * tau * u * u * (3 - 2 * u) : 0);
+}
+function aircraftProjection(cx, cy, size, angle, turnRate = p.yawRate, pitch = p.pitch) {
+  const cr = Math.cos(angle),
+    sr = Math.sin(angle);
+  // 中立时从正后方观察；只在转向过程中引入相对偏航。
+  const yaw = -turnRate * .14,
+    cyaw = Math.cos(yaw),
+    syaw = Math.sin(yaw);
+  // 零俯仰时，机身轴线与地面共享消失点。爬升和俯冲单独旋转机身。
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const distance = F/size, vanishingY = horizonY();
+  const cameraHeight = (cy-vanishingY)/size;
+  return function vertex([x, y, z]) {
+    const xx = x * cr + y * sr,
+      yy = y * cr - x * sr,
+      height = yy*cp + z*sp,
+      longitudinal = z*cp - yy*sp,
+      side = xx*cyaw-longitudinal*syaw,
+      forward = xx*syaw+longitudinal*cyaw;
+    const scale=F/Math.max(distance*.23,distance+forward);
+    return [cx+side*scale,vanishingY+(cameraHeight-height)*scale,-forward+height*cameraHeight/distance];
+  };
+}
+// 复用一张小辉光贴图；长焰沿喷口的投影轴伸展，飞机滚转时仍然接在喷口上。
+const plumeGlow = (() => {
+  const tile = makeCanvas();
+  tile.width = tile.height = 64;
+  const g = tile.getContext('2d'), glow = g.createRadialGradient(32,32,0,32,32,32);
+  glow.addColorStop(0,'rgba(255,220,122,.79)');
+  glow.addColorStop(.23,'rgba(255,142,52,.59)');
+  glow.addColorStop(.60,'rgba(255,83,34,.20)');
+  glow.addColorStop(1,'rgba(255,79,30,0)');
+  g.fillStyle = glow;
+  g.fillRect(0,0,64,64);
+  return tile;
+})();
+function exhaust(g,vertex) {
+  const power = p.thrust, wave = Math.sin(p.t * 27) * .5 + Math.sin(p.t * 39) * .25;
+  const root = vertex([0,1,-40.9]), tip = vertex([0,1,-45-power*(74+wave*3)]);
+  const dx = tip[0]-root[0], dy = tip[1]-root[1], length = Math.max(1,Math.hypot(dx,dy));
+  const ax = dx/length, ay = dy/length;
+  const rimX = vertex([4.55,1,-40.9]), rimY = vertex([0,5.15,-40.9]);
+  const radius = Math.max(1,Math.hypot(
+    (rimX[0]-root[0])*ay-(rimX[1]-root[1])*ax,
+    (rimY[0]-root[0])*ay-(rimY[1]-root[1])*ax));
+  g.save();
+  g.transform(ay,-ax,ax,ay,root[0],root[1]);
+  g.globalAlpha = .16+power*.72;
+  g.drawImage(plumeGlow,-radius*3.8,-radius*2,7.6*radius,length*1.38+radius*3);
+  g.globalAlpha = 1;
+  // 多层焰瓣与亮芯共用连续轮廓，噪动只改变焰缘，不抖动机身和镜头。
+  function tongue(width,reach,bend,colors) {
+    const end = length*reach, r = radius*width;
+    const gradient = g.createLinearGradient(0,0,0,end);
+    colors.forEach(([pos,color])=>gradient.addColorStop(pos,color));
+    g.beginPath();g.moveTo(-r,0);
+    g.bezierCurveTo(-r*1.22,end*.13,-r*.60,end*.53,bend-r*.22,end*.78);
+    g.lineTo(bend,end);
+    g.bezierCurveTo(r*.16+bend,end*.74,r*1.12,end*.24,r,0);
+    g.bezierCurveTo(r*.6,r*.26,-r*.6,r*.26,-r,0);
+    g.closePath();g.fillStyle=gradient;g.fill();
+  }
+  const bend = power * radius * (wave*.22 + p.yawRate*.22);
+  tongue(1.03,1.08,bend,[[0,'#ff833d'],[.32,'#ff8728'],[.72,'#ffc156e8'],[1,'#ff983316']]);
+  tongue(.77,.85,bend*.72,[[0,'#ffe397'],[.19,'#fff5b4'],[.62,'#ffbd4c'],[1,'#ffca6233']]);
+  tongue(.46,.53,bend*.4,[[0,'#fffbe0'],[.42,'#fffbd3'],[1,'#fff2a599']]);
+  if(power>.12){
+    for(let i=0;i<4;i++){
+      const at=.09+i*.149, w=radius*(.65-i*.105), h=length*(.065-i*.008);
+      const y=length*at, x=bend*at;
+      g.globalAlpha=power*(.34+.10*Math.sin(p.t*19-i))*(1-i*.15);
+      poly(g,[[x,y-h*.4],[x+w,y],[x,y+h],[x-w,y]],'#fff7cb');
+    }
+  }
+  g.restore();
+}
+function jet(g, vertex) {
+  const surfaces = airframe.map(face => {
+    const pts = face.points.map(vertex);
+    return {
+      pts,
+      color: face.color,
+      depth: pts.reduce((sum, v) => sum + v[2], 0) / pts.length + face.bias
+    };
+  });
+  surfaces.sort((a, b) => a.depth - b.depth);
+  for (const face of surfaces) {
+    g.fillStyle = face.color;
+    g.beginPath();
+    face.pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+    g.closePath();
+    g.fill();
+    // 同色细描边封住相邻面之间的亚像素缝隙。
+    g.strokeStyle = face.color;
+    g.lineWidth = .44;
+    g.stroke();
+  }
+  exhaust(g, vertex);
+}
+function reticle() {
+  return {
+    x: W / 2,
+    y: H/2+frameH*.008+F*(Math.tan(cameraPitch())-Math.tan(p.pitch))
+  };
+}
+function locked() {
+  if (!drone) return false;
+  let q = project(drone.x, drone.y, drone.z),
+    a = reticle();
+  return q && Math.hypot(q.x - a.x, q.y - a.y) < frameH * .15;
+}
+function spawn() {
+  targetId++;
+  const lateral = p.hits ? Math.sin(targetId * 2) * 26 : 3;
+  drone = {
+    id: targetId,
+    x: p.x + 196 * p.sinH + lateral * p.cosH,
+    y: clamp(p.y + 11 + 196 * Math.tan(p.pitch), 18, 205),
+    z: p.z + 196 * p.cosH - lateral * p.sinH,
+    heading: p.heading,
+    phase: targetId
+  };
+}
+// 在内存中直接生成双声道 PCM。循环声交叉淡化接缝，瞬态音带独立包络。
+function synthesizeSound(kind, rate = 24000) {
+  const durations = {wind:3.7, engine:3.1, burner:2.9, ignition:.65, launch:1.05, impact:1.3};
+  const looping = ['wind','engine','burner'].includes(kind);
+  const count = Math.round(rate*durations[kind]), overlap=looping?Math.round(.09*rate):0;
+  return [0,1].map(channel=>{
+    const samples=new Float32Array(count+overlap);
+    let seed=98267+channel*5821,slow=0,mid=0,bright=0,brown=0,phase=0;
+    for(let i=0;i<samples.length;i++){
+      const t=i/rate;
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const white=seed/2147483648-1;
+      slow+=(white-slow)*.023; mid+=(white-mid)*.142; bright+=(white-bright)*.52;
+      brown+=(slow-brown)*.068;
+      let value;
+      if(kind==='wind'){
+        const gust=.84+.11*Math.sin(3.4*t+.3*channel)+.064*Math.sin(9.3*t);
+        value=(2.4*(mid-slow)+.58*(bright-mid)+.9*brown)*gust;
+      }else if(kind==='engine'){
+        phase+=tau*(68.4+1.3*Math.sin(4.3*t))/rate;
+        const turbine=.18*Math.sin(phase)+.097*Math.sin(2*phase+.15)+.045*Math.sin(6*phase)+.028*Math.sin(9.02*phase);
+        value=turbine+(4*slow+2.9*brown)*(.8+.1*Math.sin(phase*.61));
+      }else if(kind==='burner'){
+        value=(4.6*slow+1.48*mid+.40*(bright-mid))*(.86+.14*Math.sin(88*t+3*Math.sin(8*t)));
+      }else if(kind==='launch'){
+        phase+=tau*(135+760*Math.exp(-t*5.1))/rate;
+        const whoosh=(bright-slow)*2.6*Math.exp(-t*4.4);
+        value=whoosh+.46*Math.sin(phase)*Math.exp(-t*8)+4*brown*Math.exp(-t*10);
+      }else if(kind==='impact'){
+        phase+=tau*(40+97*Math.exp(-t*12))/rate;
+        const crack=white*.67*Math.exp(-t*34);
+        value=crack+3.8*mid*Math.exp(-t*8)+6*brown*Math.exp(-t*3.8)+.75*Math.sin(phase)*Math.exp(-t*5.3);
+      }else{
+        phase+=tau*(60+82*t)/rate;
+        value=(3*brown+1.7*mid+.28*Math.sin(phase))*Math.sin(Math.PI*Math.min(1,t/.65))**1.5;
+      }
+      const envelope=looping?1:Math.min(1,t/.004,(count-i)/(.035*rate));
+      samples[i]=Math.tanh(value)*envelope;
+    }
+    for(let i=0;i<overlap;i++)samples[i]=mix(samples[count+i],samples[i],i/overlap);
+    return samples.subarray(0,count);
+  });
+}
+
+// 音频图仅在起飞按钮的用户手势中解锁，游戏物理与音频设备相互独立。
+const flightSound=(()=>{
+  let ctx=null, master, cabin, muted=false, unavailable=false, nextMix=0;
+  const clips=new Map(), beds=new Map(), active=new Set();
+  function updateButton(){
+    const b=$('sound');
+    b.textContent=unavailable?'无音频':muted?'声音 关':'声音 开';
+    b.ariaPressed=String(!muted&&!unavailable);
+    b.title=muted?'开启声音 (M)':'静音 (M)';
+  }
+  function unlock(){
+    if(muted||unavailable)return;
+    try{
+      if(!ctx){
+        const Audio=window.AudioContext||window.webkitAudioContext;
+        if(!Audio){unavailable=true;updateButton();return}
+        ctx=new Audio();
+        master=ctx.createGain();master.gain.value=.68;
+        cabin=ctx.createBiquadFilter();cabin.type='lowpass';cabin.Q.value=.35;
+        cabin.frequency.value=13000;
+        cabin.connect(master);master.connect(ctx.destination);
+      }
+      if(ctx.state!=='running')ctx.resume().catch(()=>{});
+    }catch{unavailable=true;ctx=null;updateButton()}
+  }
+  function voice(name,volume,loop=false,pan=0){
+    if(!clips.has(name)){
+      const channels=synthesizeSound(name);
+      const buffer=ctx.createBuffer(2,channels[0].length,24000);
+      channels.forEach((pcm,i)=>buffer.getChannelData(i).set(pcm));
+      clips.set(name,buffer);
+    }
+    const src=ctx.createBufferSource(), gain=ctx.createGain();
+    src.buffer=clips.get(name);src.loop=loop;gain.gain.value=volume;src.connect(gain);
+    const spatial=pan&&ctx.createStereoPanner?ctx.createStereoPanner():null;
+    if(spatial){spatial.pan.value=pan;gain.connect(spatial);spatial.connect(cabin)}else gain.connect(cabin);
+    const v={src,gain}; active.add(v);
+    src.onended=()=>{active.delete(v);src.disconnect();gain.disconnect();if(spatial)spatial.disconnect()};
+    src.start();return v;
+  }
+  function silence(){
+    if(!ctx)return;
+    for(const v of active){
+      v.gain.gain.cancelScheduledValues(ctx.currentTime);
+      v.gain.gain.setTargetAtTime(0,ctx.currentTime,.012);v.src.stop(ctx.currentTime+.065);
+    }
+    active.clear();beds.clear();nextMix=0;
+  }
+  function mixFlight(force=false){
+    if(!ctx||muted||mode!=='flight')return;
+    const t=ctx.currentTime;
+    if(!force&&t<nextMix)return;
+    nextMix=t+.045;
+    const speed=clamp((p.speed-cruiseSpeed)/(boostSpeed-cruiseSpeed),0,1),load=Math.min(1,Math.abs(p.bank));
+    function layer(name,level,rate){
+      if(!beds.has(name))beds.set(name,voice(name,0,true));
+      const v=beds.get(name);
+      v.gain.gain.setTargetAtTime(level,t,.08);v.src.playbackRate.setTargetAtTime(rate,t,.12);
+    }
+    layer('wind',.15+.17*speed+.055*load,.92+.39*speed+.06*load);
+    layer('engine',.33+.09*speed,.94+.34*speed+.035*load);
+    layer('burner',.45*p.thrust,.91+.18*p.thrust);
+    cabin.frequency.setTargetAtTime(cockpit?4900:13800,t,.10);
+  }
+  function effect(name,volume,pan=0){
+    if(ctx&&!muted&&mode==='flight')voice(name,volume,false,pan);
+  }
+  function toggle(){
+    if(unavailable)return;
+    muted=!muted;updateButton();
+    if(muted)silence();else{unlock();mixFlight(true)}
+  }
+  return {unlock,mixFlight,effect,silence,toggle};
+})();
+
+function fire() {
+  if (mode !== 'flight' || p.cool > 0) return;
+  p.cool = .48;
+  p.shots++;
+  let dir = p.shots % 2 ? 1 : -1;
+  flightSound.effect('launch',.56,dir*.32);
+  rocket.push({
+    x: p.x + 6 * p.sinH + dir * 3 * p.cosH,
+    y: p.y - 1,
+    z: p.z + 6 * p.cosH - dir * 3 * p.sinH,
+    vx: Math.sin(p.heading) * 130 * Math.cos(p.pitch) + dir * 4 * p.cosH,
+    vy: Math.sin(p.pitch) * 130 + 3,
+    vz: Math.cos(p.heading) * 130 * Math.cos(p.pitch) - dir * 4 * p.sinH,
+    life: 3,
+    id: locked() ? drone.id : 0,
+    trail: []
+  });
+}
+function flash(text, secs = 1.3) {
+  $('notice').textContent = text;
+  p.note = secs;
+}
+function burst(x, y, z) {
+  const dx=x-p.x,dz=z-p.z,range=Math.max(1,Math.hypot(dx,dz));
+  flightSound.effect('impact',clamp(.88-range*.0015,.36,.82),clamp((dx*p.cosH-dz*p.sinH)/range,-.8,.8));
+  for (let i = 0; i < 38; i++) {
+    let a = hash(i, targetId) * tau,
+      b = hash(i, 77) * 2 - 1,
+      s = 5 + hash(i, 8) * 18;
+    sparks.push({
+      x,
+      y,
+      z,
+      vx: Math.cos(a) * s,
+      vy: b * s,
+      vz: Math.sin(a) * s,
+      life: .45 + hash(i, 24) * .55,
+      col: ['#fff3b4', '#ffb65c', '#f78043', '#685d60'][i % 4]
+    });
+  }
+}
+function reset() {
+  p = fresh();
+  drone = null;
+  rocket = [];
+  sparks = [];
+  traces = [];
+  targetId = 0;
+  keys.clear();
+  $('notice').textContent = '';
+  setMode('flight');
+  spawn();
+  draw.nextHud = 0;
+  draw();
+}
+function setMode(value) {
+  mode = value;
+  if(value==='flight'){flightSound.unlock();flightSound.mixFlight(true)}else flightSound.silence();
+  neutralMouse();
+  keys.clear();
+  p.boost = false;
+  document.body.classList.toggle('paused', value !== 'flight');
+  $('overlay').hidden = value === 'flight';
+  $('pause').textContent = value === 'paused' ? '▷ 继续' : 'Ⅱ 暂停';
+  $('status').textContent = value === 'flight' ? 'FLIGHT ACTIVE' : value === 'paused' ? 'FLIGHT PAUSED' : 'SORTIE CLEAR';
+  if (value !== 'flight') {
+    let win = value === 'won';
+    $('modalTag').textContent = win ? 'SORTIE / CLEAR' : 'FLIGHT / HOLD';
+    $('modalTitle').textContent = win ? '巡航完成' : '飞行暂停';
+    $('modalDesc').textContent = win ? '五架训练靶机全部命中。' : '按 P 或点击下方按钮继续飞行。';
+    $('resume').textContent = win ? '再次出航' : '继续飞行';
+    $('resume').focus();
+  }
+}
+let launching=false, inputOpensAt=0;
+function beginFlight(){
+  if(mode!=='ready')return;
+  $('launch').hidden=true;
+  document.body.classList.remove('ready');
+  inputOpensAt=performance.now()+320;
+  last=0;
+  setMode('flight');
+  spawn();
+  draw();
+  if(document.hidden)setMode('paused');
+}
+$('takeoff').onclick=async ()=>{
+  if(launching||mode!=='ready')return;
+  flightSound.unlock();
+  launching=true;
+  $('takeoff').disabled=true;
+  $('windowStart').disabled=true;
+  try{
+    // 必须在按钮的用户手势中请求全屏；成功后才将输入交给游戏。
+    if(!document.fullscreenElement)await document.documentElement.requestFullscreen();
+    if(!document.fullscreenElement)throw new Error('fullscreen unavailable');
+    beginFlight();
+  }catch{
+    $('launchNote').textContent='浏览器未进入全屏。可以重试，或选择窗口起飞。';
+    $('windowStart').hidden=false;
+  }finally{
+    launching=false;
+    $('takeoff').disabled=false;
+    $('windowStart').disabled=false;
+  }
+};
+$('windowStart').onclick=()=>{if(!launching&&!$('windowStart').hidden)beginFlight()};
+addEventListener('fullscreenchange',()=>{
+  if(!document.fullscreenElement && mode==='flight')setMode('paused');
+});
+function pause() {
+  if (mode === 'won'||mode==='ready') return;
+  setMode(mode === 'flight' ? 'paused' : 'flight');
+}
+function switchView() {
+  if(mode==='ready')return;
+  cockpit = !cockpit;
+  document.body.classList.toggle('in-cockpit', cockpit);
+  $('camName').textContent = cockpit ? '驾驶舱' : '追尾视角';
+  resize();
+}
+function roll(dir) {
+  if (mode === 'flight' && p.roll <= 0) {
+    p.roll = 1;
+    p.rollDir = dir;
+  }
+}
+const flightKeys = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyQ', 'KeyE', 'ShiftLeft', 'ShiftRight', 'Space', 'KeyV', 'KeyP', 'Escape', 'KeyF'];
+addEventListener('keydown', e => {
+  if(mode==='ready'||performance.now()<inputOpensAt)return;
+  if(e.code==='KeyM'&&!e.repeat){flightSound.toggle();return}
+  if (!flightKeys.includes(e.code)) return;
+  if(e.repeat&&!keys.has(e.code))return;
+  if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) neutralMouse();
+  if (e.code === 'Space' && document.activeElement?.tagName === 'BUTTON' && mode !== 'flight') return;
+  e.preventDefault();
+  if (!e.repeat) {
+    if(e.code==='Escape'&&mode!=='flight')return;
+    if (e.code === 'KeyP' || e.code === 'Escape') {
+      pause();
+      return;
+    }
+    if (e.code === 'KeyV') switchView();
+    if (e.code === 'KeyF') {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});else document.documentElement.requestFullscreen?.().catch(() => {});
+    }
+    if (e.code === 'KeyQ') roll(-1);
+    if (e.code === 'KeyE') roll(1);
+    if (e.code === 'Space') fire();
+  }
+  if (mode === 'flight') keys.add(e.code);
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => {
+  keys.clear();
+  if (mode === 'flight') pause();
+});
+$('pause').onclick = pause;
+$('sound').onclick=()=>{flightSound.toggle();$('sound').blur()};
+$('camera').onclick = () => {
+  switchView();
+  $('camera').blur();
+};
+$('resume').onclick = () => mode === 'won' ? reset() : setMode('flight');
+// 分步推进游戏世界。视角只影响绘制，相同输入下两种视角共享飞行与命中逻辑。
+function update(dt) {
+  if (mode !== 'flight' || dt <= 0) return;
+  p.t += dt;
+  p.cool = Math.max(0, p.cool - dt);
+  if (p.note > 0 && (p.note -= dt) <= 0) $('notice').textContent = '';
+  const down = (...codes) => codes.some(c => keys.has(c));
+  let dx = +down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'),
+    dy = +down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown');
+  if (pointer.active) {
+    const edge = clamp((Math.abs(pointer.x) - .82) / .15, 0, 1);
+    const aim = clamp(signedAngle(pointer.bearing - p.heading) * 4.8 / 1.65, -1, 1);
+    dx = mix(aim, steeringAxis(pointer.x), edge);
+    dy = pointer.elevation / .57;
+  }
+  const follow = (from, to, rate) => mix(from, to, 1 - Math.exp(-rate * dt));
+  const nextBoost=down('ShiftLeft','ShiftRight');
+  if(nextBoost&&!p.boost)flightSound.effect('ignition',.49);
+  p.boost=nextBoost;
+  p.speed = follow(p.speed, p.boost ? boostSpeed : cruiseSpeed, p.boost ? 3.8 : 2.8);
+  const mouseGain = pointer.active ? 0.90 : 1;
+  p.yawRate = follow(p.yawRate, dx * 1.65 * mouseGain, 17);
+  p.heading = (p.heading + p.yawRate * dt) % tau;
+  if (pointer.active && Math.abs(pointer.x) > .82) pointer.bearing += p.yawRate * dt * clamp((Math.abs(pointer.x) - .82) / .15, 0, 1);
+  p.sinH = Math.sin(p.heading);
+  p.cosH = Math.cos(p.heading);
+  const cruise = p.speed * .058;
+  const clearance = Math.max(12, ht[mapIndex(p.x, p.z)] + 9);
+  const requestedPitch = clamp(dy * .57, -clamp((p.y - clearance) * .12, 0, .57), clamp((210 - p.y) * .1, 0, .57));
+  p.pitch = follow(p.pitch, requestedPitch, 13*mouseGain);
+  p.vy = cruise * Math.sin(p.pitch);
+  p.vx = follow(p.vx, dx * (pointer.active ? 3 : 12), 14);
+  const forward = cruise * Math.cos(p.pitch);
+  p.x += (p.sinH * forward + p.cosH * p.vx) * dt;
+  p.z += (p.cosH * forward - p.sinH * p.vx) * dt;
+  p.distance += cruise * dt;
+  p.y = clamp(p.y + p.vy * dt, Math.max(12, ht[mapIndex(p.x, p.z)] + 9), 210);
+  p.eyeY = follow(p.eyeY, p.y, 10);
+  p.thrust = follow(p.thrust, p.boost ? 1 : 0, 7);
+  p.bank = follow(p.bank, dx * .97, 11);
+  p.roll = Math.max(0, p.roll - dt / .78);
+  if (down('Space') || pointer.firing) fire();
+  if (drone) {
+    const sin = Math.sin(drone.heading),
+      cos = Math.cos(drone.heading),
+      drift = Math.cos(p.t * .65 + drone.phase) * 2.4;
+    drone.z += (12 * cos - drift * sin) * dt;
+    drone.x += (12 * sin + drift * cos) * dt;
+    const range = Math.hypot(drone.x - p.x, drone.z - p.z);
+    if (range < 16 || range > 490) {
+      drone = null;
+      p.spawn = .5;
+      flash('靶机飞越 · 搜索下一目标');
+    }
+  }
+  if (!drone && p.hits < 5 && (p.spawn -= dt) <= 0) spawn();
+  for (let m of rocket) {
+    m.life -= dt;
+    if (p.trailTime + dt + 1e-9 >= 1 / 60) m.trail.push([m.x, m.y, m.z]);
+    if (m.trail.length > 23) m.trail.shift();
+    if (drone && m.id === drone.id) {
+      let x = drone.x - m.x,
+        y = drone.y - m.y,
+        z = drone.z - m.z,
+        len = Math.max(.01, Math.hypot(x, y, z));
+      let f = Math.min(1, dt * 9);
+      m.vx = mix(m.vx, 140 * x / len, f);
+      m.vy = mix(m.vy, 140 * y / len, f);
+      m.vz = mix(m.vz, 140 * z / len, f);
+    }
+    m.x += m.vx * dt;
+    m.y += m.vy * dt;
+    m.z += m.vz * dt;
+    if (drone && Math.hypot(m.x - drone.x, m.y - drone.y, m.z - drone.z) < 5.5) {
+      burst(drone.x, drone.y, drone.z);
+      drone = null;
+      m.life = 0;
+      p.hits++;
+      p.spawn = 1.45;
+      flash('命中  /  ' + String(p.hits).padStart(2, '0') + ' · 05');
+    }
+  }
+  rocket = rocket.filter(m => m.life > 0);
+  for (let s of sparks) {
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.z += s.vz * dt;
+    s.vy -= 6 * dt;
+    s.life -= dt;
+  }
+  sparks = sparks.filter(s => s.life > 0);
+  if (p.hits === 5 && !sparks.length) setMode('won');
+  p.trailTime += dt;
+  if (p.trailTime + 1e-9 < 1 / 60) return;
+  p.trailTime = Math.max(0, p.trailTime - 1 / 60);
+  traces.push({
+    x: p.x,
+    y: p.y,
+    z: p.z,
+    distance: p.distance,
+    yawRate: p.yawRate,
+    pitch: p.pitch,
+    bank: rollAngle()
+  });
+  if (traces.length > 45) traces.shift();
+}
+function bracket(g, x, y, r, c) {
+  for (let sx of [-1, 1]) for (let sy of [-1, 1]) {
+    rect(g, x + sx * r - (sx === 1 ? 4 : 0), y + sy * r, 5, 1, c);
+    rect(g, x + sx * r, y + sy * r - (sy === 1 ? 4 : 0), 1, 5, c);
+  }
+}
+function contacts() {
+  const g = scene;
+  if (drone) {
+    let q = project(drone.x, drone.y, drone.z);
+    if (q) {
+      let x = q.x,
+        y = q.y,
+        s = clamp(q.s, .55, 2.8);
+      poly(g, [[x - 9 * s, y + 2 * s], [x - 3 * s, y - s], [x, y - 3 * s], [x + 3 * s, y - s], [x + 9 * s, y + 2 * s], [x + 2 * s, y + s], [x, y + 3 * s], [x - 2 * s, y + s]], '#4e535f');
+      rect(g, x - 2 * s, y, 4 * s, s, '#f4a467');
+      bracket(g, x, y, Math.max(9, s * 12), locked() ? '#fff1bb' : '#f0b16f');
+    }
+  }
+  for (let m of rocket) {
+    let prev = null;
+    for (let [x, y, z] of m.trail) {
+      let q = project(x, y, z);
+      if (q && prev) line(g, prev.x, prev.y, q.x, q.y, '#f6dcc4');
+      prev = q;
+    }
+    let q = project(m.x, m.y, m.z);
+    if (q) {
+      rect(g, q.x - 1, q.y, 3, 2, '#ff983e');
+      rect(g, q.x, q.y - 1, 2, 2, '#fff8d3');
+    }
+  }
+  for (let s of sparks) {
+    let q = project(s.x, s.y, s.z);
+    if (q) rect(g, q.x, q.y, Math.max(1, q.s * 2), Math.max(1, q.s * 2), s.col);
+  }
+}
+function vapor() {
+  // 接近云团时，云雾从画面边缘掠过，并短暂遮住景物。
+  let z = 80 - p.distance % 270,
+    e = clamp(1 - Math.abs(z) / 44, 0, 1) * clamp((p.y - 28) / 45, 0, 1);
+  if (e <= 0) return;
+  scene.globalAlpha = e * .30;
+  for (let i = 0; i < 17; i++) {
+    let x = (hash(i, 12) * 1.1 - .15) * W - z * 1.7,
+      y = H * (.24 + .26 * hash(i, 3)) + (p.y - 48) * .7;
+    let w = W * (.06 + hash(i, 4) * .14);
+    for (let j = 0; j < 4; j++) rect(scene, x - j * 3, y + j * 2, w + j * 6, 3, '#f0d7c5');
+  }
+  scene.globalAlpha = 1;
+}
+// 所有仪表读取同一飞行状态。仪表用局部单位绘制，窗口变窄时优先保留三块主表。
+const dialInk = '#dce9de',
+  mint = '#a9e1ca',
+  amber = '#ffb56e';
+function ink(g, x, y, text, size, color = dialInk, align = 'center') {
+  g.font = '600 ' + size + 'px Consolas, "Microsoft YaHei", monospace';
+  g.fillStyle = color;
+  g.textAlign = align;
+  g.textBaseline = 'middle';
+  g.fillText(text, x, y);
+}
+function strokePath(g, coords, color, width = 1) {
+  g.beginPath();
+  coords.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+  g.strokeStyle = color;
+  g.lineWidth = width;
+  g.stroke();
+}
+function circle(g, x, y, r, fill, stroke, width = 1) {
+  g.beginPath();
+  g.arc(x, y, r, 0, tau);
+  if (fill) {
+    g.fillStyle = fill;
+    g.fill();
+  }
+  if (stroke) {
+    g.strokeStyle = stroke;
+    g.lineWidth = width;
+    g.stroke();
+  }
+}
+function screw(g, x, y) {
+  circle(g, x, y, 2.3, '#6b7779', '#182126');
+  strokePath(g, [[x - 1.2, y + .8], [x + 1.2, y - .8]], '#222f35', .9);
+}
+function bezel(g, x, y, w, h) {
+  rect(g, x, y, w, h, '#0c151c');
+  rect(g, x + 1, y + 1, w - 2, h - 2, '#4c5a61');
+  rect(g, x + 2, y + 2, w - 4, h - 4, '#263239');
+  rect(g, x + 6, y + 6, w - 12, h - 12, '#101b20');
+  for (const xx of [x + 5, x + w - 5]) for (const yy of [y + 5, y + h - 5]) screw(g, xx, yy);
+}
+function dial(g, x, y, r, label, value, limit, unit, divisor) {
+  circle(g, x, y, r + 3, '#161f25', '#657178', 1.2);
+  circle(g, x, y, r, '#112127', '#091218', 2);
+  const start = Math.PI * .73,
+    span = Math.PI * 1.54;
+  for (let i = 0; i <= 40; i++) {
+    const a = start + span * i / 40,
+      co = Math.cos(a),
+      si = Math.sin(a),
+      major = i % 5 === 0;
+    const ri = r * (major ? .78 : .88);
+    strokePath(g, [[x + ri * co, y + ri * si], [x + r * .96 * co, y + r * .96 * si]], i >= 35 ? amber : major ? '#d5dfd6' : '#708786', major ? 1.6 : 1);
+    if (major) ink(g, x + r * .65 * co, y + r * .65 * si, Number((limit * i / 40 / divisor).toFixed(1)), r * .19);
+  }
+  ink(g, x, y - r * .30, label, r * .22, '#b0d1c6');
+  const a = start + span * clamp(value / limit, 0, 1),
+    c = Math.cos(a),
+    s = Math.sin(a);
+  poly(g, [[x - s * 2, y + c * 2], [x + r * .8 * c, y + r * .8 * s], [x + s * 2, y - c * 2]], '#f4d7ac');
+  circle(g, x, y, 3.3, '#a0acaa', '#2c383d');
+  rect(g, x - r * .43, y + r * .21, r * .86, r * .34, '#071216');
+  ink(g, x, y + r * .39, String(Math.round(value)).padStart(3, '0'), r * .29, mint);
+  ink(g, x, y + r * .70, unit, r * .17, '#9db3b2');
+}
+function attitude(g, x, y, r) {
+  circle(g, x, y, r + 3, '#18252b', '#66747a', 1.3);
+  g.save();
+  g.beginPath();
+  g.arc(x, y, r, 0, tau);
+  g.clip();
+  g.translate(x, y);
+  g.rotate(-rollAngle());
+  const offset = clamp(p.pitch, -.7, .7) * r;
+  rect(g, -r * 2, -r * 2, r * 4, r * 2 + offset, '#66869a');
+  rect(g, -r * 2, offset, r * 4, r * 2, '#936f54');
+  strokePath(g, [[-r * 1.5, offset], [r * 1.5, offset]], '#f9e4b9', 1.8);
+  for (let i = -3; i <= 3; i++) {
+    if (i === 0) continue;
+    const yy = offset + i * r * .27,
+      len = i % 2 === 0 ? r * .41 : r * .23;
+    strokePath(g, [[-len, yy], [len, yy]], '#d7e5de', 1.1);
+  }
+  g.restore();
+  for (let i = -3; i <= 3; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 12;
+    strokePath(g, [[x + .85 * r * Math.cos(a), y + .85 * r * Math.sin(a)], [x + .98 * r * Math.cos(a), y + .98 * r * Math.sin(a)]], dialInk, 1.5);
+  }
+  poly(g, [[x, y - r * .78], [x - 3, y - r * .62], [x + 3, y - r * .62]], amber);
+  strokePath(g, [[x - r * .73, y], [x - r * .28, y], [x - r * .2, y + 4], [x - r * .1, y + 4]], '#ffc57a', 2.7);
+  strokePath(g, [[x + r * .73, y], [x + r * .28, y], [x + r * .2, y + 4], [x + r * .1, y + 4]], '#ffc57a', 2.7);
+  circle(g, x, y, 2, amber);
+  circle(g, x, y, r, null, '#0c161d', 1.2);
+}
+function radarScreen(g, x, y, w, h) {
+  bezel(g, x, y, w, h);
+  const cx = x + w / 2,
+    cy = y + h * .52,
+    r = Math.min(w * .37, h * .32);
+  ink(g, x + 10, y + 14, '航迹雷达', 10, mint, 'left');
+  for (let k = 1; k <= 3; k++) circle(g, cx, cy, r * k / 3, null, '#31564f', .8);
+  strokePath(g, [[cx - r, cy], [cx + r, cy]], '#36544e');
+  strokePath(g, [[cx, cy - r], [cx, cy + r]], '#36544e');
+  const a = p.t * 1.5;
+  g.beginPath();
+  g.moveTo(cx, cy);
+  g.arc(cx, cy, r, a - .55, a);
+  g.closePath();
+  g.fillStyle = '#29483c';
+  g.fill();
+  strokePath(g, [[cx, cy], [cx + r * Math.cos(a), cy + r * Math.sin(a)]], '#81ba97');
+  if (drone) {
+    const dx = drone.x - p.x,
+      dz = drone.z - p.z,
+      range = Math.max(240, Math.hypot(dx, dz) * 1.08);
+    const px = cx + r * (dx * p.cosH - dz * p.sinH) / range,
+      py = cy - r * (dx * p.sinH + dz * p.cosH) / range;
+    bracket(g, px, py, 4, amber);
+  }
+  poly(g, [[cx, cy - 4], [cx - 3, cy + 3], [cx, cy + 1], [cx + 3, cy + 3]], mint);
+  ink(g, cx, y + h - 13, drone ? locked() ? '目标锁定' : '目标跟踪' : '搜索中', 10, drone && locked() ? amber : mint);
+}
+function engineScreen(g, x, y, w, h) {
+  bezel(g, x, y, w, h);
+  const left = x + 10,
+    span = w - 20;
+  ink(g, left, y + 14, '发动机', 10, mint, 'left');
+  ink(g, left, y + 35, Math.round(62 + 38 * p.thrust) + '%', 19, dialInk, 'left');
+  ink(g, x + w - 10, y + 36, '推力', 8, '#91afa4', 'right');
+  for (let i = 0; i < 15; i++) rect(g, left + i * span / 15, y + 48, span / 15 - 1, 9, i < Math.round(9 + 6 * p.thrust) ? i > 10 ? amber : mint : '#354740');
+  strokePath(g, [[left, y + 67], [x + w - 10, y + 67]], '#3b4d4c');
+  ink(g, left, y + 80, '升降率', 9, '#91afa4', 'left');
+  ink(g, x + w - 10, y + 96, (p.vy >= 0 ? '+' : '') + Math.round(p.vy * 14) + ' M/S', 11, dialInk, 'right');
+  ink(g, left, y + h - 13, p.boost ? '● 加力' : '● 巡航', 10, p.boost ? amber : mint, 'left');
+}
+function dials(g) {
+  // 下部面板容纳主飞行仪表；座舱梁保持在侧边，给中央瞄准区域留出视野。
+  const compact = W < 690,
+    baseW = compact ? 428 : 772,
+    u = Math.min(W * .96 / baseW, H * .245 / 150, 1.65);
+  const deck = 153 * u,
+    top = H - deck;
+  poly(g, [[0, H], [0, H * .70], [W * .13, top + deck * .30], [W * .20, top + deck * .12], [W * .35, top], [W * .65, top], [W * .80, top + deck * .12], [W * .87, top + deck * .30], [W, H * .70], [W, H]], '#26323a');
+  for (const side of [-1, 1]) {
+    const x = v => side < 0 ? W * v : W * (1 - v);
+    poly(g, [[x(0), H * .10], [x(.014), H * .12], [x(.12), H * .61], [x(.22), top + deck * .28], [x(.19), top + deck * .33], [x(.095), H * .62]], '#414c59');
+    strokePath(g, [[x(.014), H * .12], [x(.12), H * .61], [x(.22), top + deck * .28]], '#a29d91', 2);
+  }
+  g.save();
+  g.translate(W / 2, top);
+  g.scale(u, u);
+  const half = baseW / 2;
+  poly(g, [[-half, 150], [-half, 18], [-half + 9, 7], [-128, 7], [-113, 0], [113, 0], [128, 7], [half - 9, 7], [half, 18], [half, 150]], '#111d24');
+  strokePath(g, [[-half, 18], [-half + 9, 7], [-128, 7], [-113, 0], [113, 0], [128, 7], [half - 9, 7], [half, 18]], '#68757a', 2);
+  if (!compact) {
+    engineScreen(g, -375, 17, 125, 126);
+    radarScreen(g, 250, 17, 125, 126);
+  }
+  const gap = compact ? 132 : 148;
+  for (const [cx, label] of [[-gap, '空速 / IAS'], [0, '姿态 / ATT'], [gap, '高度 / ALT']]) {
+    bezel(g, cx - 60, 13, 120, 130);
+    ink(g, cx, 27, label, 10, '#a7beb6');
+  }
+  dial(g, -gap, 84, 43, '×100', p.speed, 1600, 'KM/H', 100);
+  attitude(g, 0, 84, 43);
+  dial(g, gap, 84, 43, '×1000', p.y * 14, 4000, 'M', 1000);
+  ink(g, 0, 133, headingText(p.heading), 10, mint);
+  g.restore();
+}
+function flightOverlay(g) {
+  const compact = W < 690,
+    mid = W / 2,
+    compassY = compact ? Math.min(H * .16, 73) : 28;
+  const scale = compact ? 1.9 : 2.9,
+    span = compact ? 77 : 112;
+  g.save();
+  g.translate(mid, compassY);
+  g.fillStyle = '#19282bce';
+  g.fillRect(-span, -12, span * 2, 29);
+  const hdg = (p.heading * 180 / Math.PI + 360) % 360;
+  for (let k = Math.floor((hdg - span / scale) / 5) * 5; k < hdg + span / scale; k += 5) {
+    const pos = (k - hdg) * scale;
+    if (Math.abs(pos) > span - 4) continue;
+    const deg = (k % 360 + 360) % 360,
+      major = deg % 15 === 0;
+    strokePath(g, [[pos, 16], [pos, major ? 9 : 12]], '#b1c8b6');
+    if (major && Math.abs(pos) > 30 && Math.abs(pos) < span - 11) ink(g, pos, 1, {
+      0: 'N',
+      90: 'E',
+      180: 'S',
+      270: 'W'
+    }[deg] || String(deg).padStart(3, '0'), 9);
+  }
+  rect(g, -19, -11, 38, 20, '#12201f');
+  ink(g, 0, 0, headingText(p.heading), 12, amber);
+  poly(g, [[0, 14], [-3, 9], [3, 9]], amber);
+  g.restore();
+  if (cockpit) {
+    const a = reticle(),
+      len = Math.min(41, W * .071),
+      delta = H * .081;
+    g.save();
+    g.translate(a.x, a.y);
+    g.rotate(-rollAngle());
+    g.shadowColor = '#183124';
+    g.shadowBlur = 2;
+    for (let k = -3; k <= 3; k++) {
+      const y = (p.pitch * 180 / Math.PI - k * 10) * delta / 10;
+      if (Math.abs(y) > H * .16) continue;
+      const c = k === 0 ? '#e1f6bd' : '#c4e1ad';
+      for (const s of [-1, 1]) strokePath(g, [[s * len, y + (k >= 0 ? 3 : -3)], [s * len, y], [s * len * .5, y]], c, 1.3);
+      ink(g, len + 13, y, k * 10, 9, c);
+    }
+    g.restore();
+  }
+  if (pointer.active && mode === 'flight') {
+    const bearing = signedAngle(pointer.bearing - p.heading);
+    const right = Math.tan(clamp(bearing, -1.2, 1.2)) * F;
+    const down = H * .02 + F * (Math.tan(cameraPitch()) - Math.tan(pointer.elevation) / Math.max(.2, Math.cos(bearing)));
+    const bank = cockpit ? rollAngle() : p.bank * .105,
+      co = Math.cos(bank),
+      si = Math.sin(bank);
+    const x = W * .5 + right * co + down * si,
+      y = H * .5 - right * si + down * co,
+      r = compact ? 6 : 8;
+    circle(g, x, y, r, null, '#233031', 2.8);
+    circle(g, x, y, r, null, '#ffe0ac', 1.25);
+    for (const dir of [-1, 1]) strokePath(g, [[x + dir * (r + 2), y], [x + dir * (r + 5), y]], '#ffe0ac', 1.4);
+    circle(g, x, y, 1.4, '#ffce89');
+  }
+}
+function draw() {
+  if (!sceneW) return;
+  W = sceneW;
+  H = sceneH;
+  F = frameH * (.91 - .13 * p.thrust);
+  horizon = H / 2 + frameH * .02;
+  let g = scene;
+  const angle = rollAngle();
+  ctx.setTransform(view.width / frameW, 0, 0, view.height / frameH, 0, 0);
+  ctx.save();
+  ctx.translate(frameW / 2, frameH / 2);
+  ctx.rotate(cockpit ? -angle : -p.bank * .105);
+  ctx.translate(-sceneW / 2, -sceneH / 2);
+  g.imageSmoothingEnabled = false;
+  if (horizonY() > horizon) rect(g, 0, 0, W, Math.ceil(horizonY() - horizon), "#9292a9");
+  let offset = (W - background.width) * .5 - skyShift();
+  offset = (offset % background.width + background.width) % background.width - background.width;
+  const lift = horizonY() - horizon;
+  if (lift < 0) rect(g, 0, H + lift, W, -lift, '#8a948f');
+  for (let x = offset; x < W; x += background.width) g.drawImage(background, x, lift, background.width + 1, H);
+  terrain();
+  forest();
+  contacts();
+  vapor();
+  W = frameW;
+  H = frameH;
+  horizon = H * .52;
+  ctx.restore();
+  if (!cockpit) {
+    const size = Math.min(H / 197, W / 127) * (1 - .075 * p.thrust),
+      x = W / 2 + p.yawRate * H * .022,
+      y = H * (.682 - .036 * p.thrust) - (p.y - p.eyeY) * H * .003;
+    const vertex = aircraftProjection(x, y, size, angle);
+    // 翼尖凝结线按历史飞行距离展开。直飞时左右对称，转弯时旧航迹留在弯道外侧。
+    for (let s of [-1, 1]) {
+      let [x0, y0] = vertex([s * 39, -.4, -32]);
+      for (let j = 2; j < traces.length; j += 3) {
+        const t = traces[traces.length - 1 - j], age = j/44;
+        const gap = p.distance - t.distance;
+        const side = (t.x-p.x)*p.cosH - (t.z-p.z)*p.sinH;
+        const old = aircraftProjection(x+side*size,y+(p.y-t.y)*size,size,t.bank,t.yawRate,t.pitch);
+        const wing = old([s*39,-.4,-32]);
+        const xx = wing[0]+s*gap*size*.62, yy=wing[1]+gap*size*(1.48+age*.22);
+        ctx.globalAlpha = (1-age*age)*(.34+.48*p.thrust);
+        strokePath(ctx,[[x0,y0],[xx,yy]],'#fff0da',Math.max(.75,size*(.34+.13*p.thrust)));
+        x0 = xx;
+        y0 = yy;
+      }
+      ctx.globalAlpha = 1;
+    }
+    jet(ctx, vertex);
+  } else dials(ctx);
+  if(mode==='ready')return;
+  flightOverlay(ctx);
+  let a = reticle(),
+    c = cockpit ? '#c5ffc3' : '#ffeed0';
+  line(ctx, a.x - 9, a.y, a.x - 4, a.y, c);
+  line(ctx, a.x + 4, a.y, a.x + 9, a.y, c);
+  line(ctx, a.x, a.y - 8, a.x, a.y - 4, c);
+  rect(ctx, a.x, a.y, 1, 1, c);
+  if (p.t < (draw.nextHud || 0) && p.t > 0 && mode === 'flight') return;
+  draw.nextHud = p.t + .08;
+  $('spd').textContent = Math.round(p.speed);
+  const percent = Math.round(62 + 38 * p.thrust) + '%';
+  $('throttleBar').style.width = percent;
+  $('throttlePct').textContent = percent;
+  const vertical = Math.round(p.vy * 14);
+  $('verticalRate').textContent = (vertical > 0 ? '↑ ' : vertical < 0 ? '↓ ' : '') + Math.abs(vertical) + ' M/S';
+  $('alt').textContent = Math.round(p.y * 14);
+  $('hits').textContent = String(p.hits).padStart(2, '0');
+  $('pip').style.display = drone ? 'block' : 'none';
+  if (drone) {
+    const dx = drone.x - p.x,
+      dz = drone.z - p.z,
+      scale = .18 / Math.max(1, Math.hypot(dx, dz) / 215);
+    $('pip').style.left = 48 + (dx * p.cosH - dz * p.sinH) * scale + '%';
+    $('pip').style.top = 48 - (dx * p.sinH + dz * p.cosH) * scale + '%';
+  }
+}
+// 每次浏览器刷新都呈现新姿态。长帧拆成短物理步，暂停后丢弃积压时间。
+let last = 0;
+function frame(now) {
+  const dt = last ? clamp((now - last) / 1000, 0, .075) : 0;
+  last = now;
+  if (mode === 'flight') {
+    const begin = performance.now();
+    const steps = Math.max(1, Math.ceil(dt * 120));
+    for (let i = 0; i < steps; i++) update(dt / steps);
+    flightSound.mixFlight();
+    draw();
+    budgetTotal += performance.now() - begin;
+    if (++budgetFrames === 90) {
+      const average = budgetTotal / budgetFrames;
+      const next = clamp(groundQuality + (average > 15 ? -.10 : average < 7 ? .05 : 0), .6, 1);
+      if (next !== groundQuality) {
+        groundQuality = next;
+        resizeGround();
+      }
+      budgetFrames = 0;
+      budgetTotal = 0;
+    }
+  }
+  requestAnimationFrame(frame);
+}
+window.advanceTime = ms => {
+  for (let i = 0; i < Math.round(ms * 60 / 1000); i++) update(1 / 60);
+  draw();
+};
+window.render_game_to_text = () => JSON.stringify({
+  mode,
+  view: cockpit ? 'cockpit' : 'chase',
+  axes: 'x east, y up, z north',
+  steering: {
+    ...pointer
+  },
+  headingDegrees: wrapDegrees(p.heading),
+  player: {
+    ...p
+  },
+  target: drone,
+  locked: !!locked(),
+  missiles: rocket.map(m => ({
+    x: m.x,
+    y: m.y,
+    z: m.z,
+    id: m.id
+  })),
+  particles: sparks.length,
+  goal: 5
+});
+resize();
+new ResizeObserver(resize).observe(view);
+requestAnimationFrame(frame);
+</script></body></html>
