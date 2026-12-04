@@ -18,7 +18,7 @@
 const $=id=>document.getElementById(id), canvas=$('view'), ctx=canvas.getContext('2d',{alpha:false}), main=$('main');
 let W=0,H=0,dpr=1,raf=0,last=0,lastRender=0,mode='lobby',paused=false,sound=true,cam=0,matchStart=0,matchEnd=0,sensitivity=1,peer=null,isHost=false,roomId='',connections=[],remoteLinks=new Map(),syncClock=0,hudClock=0,scoreCache='',backgroundDirty=true;
 const keys=new Set(), pointer={x:0,y:0,active:false,firing:false};
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rnd=(a,b)=>a+Math.random()*(b-a), dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), mix=(a,b,t)=>a+(b-a)*t, rnd=(a,b)=>a+Math.random()*(b-a), dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const player={id:'YOU',name:'你',x:.5,y:.54,heading:0,pitch:0,roll:0,speed:0.42,score:0,kills:0,color:'#f5c26b',lockTarget:null,lockTime:0,warning:0,alive:true};
 let fighters=[]; let missiles=[]; let particles=[]; let terrain=[]; let airport={x:.64,y:.62,rot:-.12};
 function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(1.15,devicePixelRatio||1);W=Math.min(1280,Math.max(640,r.width));H=Math.min(720,Math.max(360,r.height));canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);backgroundDirty=true}
@@ -57,6 +57,7 @@ function draw(){if(backgroundDirty){drawSky();drawTerrain();backgroundDirty=fals
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);if(t-lastRender>=33){lastRender=t;draw()}raf=requestAnimationFrame(loop)}
 window.render_game_to_text=()=>JSON.stringify({mode,score:player.score,kills:player.kills,timeLeft:Math.max(0,Math.round((matchEnd-performance.now())/1000)),player:{x:+player.x.toFixed(3),y:+player.y.toFixed(3)},targets:fighters.filter(f=>f.alive).map(f=>({name:f.name,x:+f.x.toFixed(3),y:+f.y.toFixed(3),score:f.score})),missiles:missiles.length});window.advanceTime=ms=>{const step=1/60;for(let i=0;i<Math.max(1,Math.round(ms/1000/step));i++)update(step);draw()};seedTerrain();updateScores();loop(0);
 </script></body></html>
+
 
 
 
